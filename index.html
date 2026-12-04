@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>ジェスチャーゲームお題シート（URL版）</title>
+    <style>
+      :root {
+        --bg: #fdf6ec;
+        --surface: #ffffff;
+        --ink: #26221c;
+        --ink-soft: #6b6357;
+        --line: #e7dcc9;
+        --team-a: #d9481f;
+        --team-a-soft: #fdeee7;
+        --team-b: #0f6f8f;
+        --team-b-soft: #e6f3f7;
+        --accent: #26221c;
+        --shadow: 0 2px 10px rgba(60, 45, 20, 0.10);
+        --radius: 18px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1c1915;
+          --surface: #2a2620;
+          --ink: #f5efe4;
+          --ink-soft: #b3a893;
+          --line: #443d32;
+          --team-a: #ff7a52;
+          --team-a-soft: #3d2a22;
+          --team-b: #4db8d8;
+          --team-b-soft: #22333a;
+          --accent: #f5efe4;
+          --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+        -webkit-text-size-adjust: 100%;
+        padding: max(16px, env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+      }
+      .wrap { max-width: 880px; margin: 0 auto; }
+
+      h1 {
+        font-size: clamp(26px, 5vw, 38px);
+        font-weight: 900;
+        margin: 8px 0 4px;
+        letter-spacing: 0.02em;
+      }
+      .lead {
+        font-size: clamp(15px, 2.6vw, 18px);
+        font-weight: 700;
+        color: var(--ink-soft);
+        margin: 0 0 20px;
+        line-height: 1.6;
+      }
+
+      /* Team switcher */
+      .switcher {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+      .switcher button {
+        appearance: none;
+        border: 3px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        border-radius: var(--radius);
+        font: inherit;
+        font-size: clamp(20px, 4vw, 26px);
+        font-weight: 900;
+        padding: 16px 10px;
+        min-height: 64px;
+        cursor: pointer;
+      }
+      .switcher button.active-a { border-color: var(--team-a); background: var(--team-a-soft); color: var(--team-a); }
+      .switcher button.active-b { border-color: var(--team-b); background: var(--team-b-soft); color: var(--team-b); }
+
+      .play-btn {
+        display: block;
+        width: 100%;
+        appearance: none;
+        border: none;
+        border-radius: var(--radius);
+        font: inherit;
+        font-size: clamp(22px, 4.4vw, 30px);
+        font-weight: 900;
+        color: #fff;
+        padding: 20px 16px;
+        min-height: 72px;
+        cursor: pointer;
+        margin-bottom: 22px;
+        box-shadow: var(--shadow);
+      }
+      .play-btn.team-a { background: var(--team-a); }
+      .play-btn.team-b { background: var(--team-b); }
+      .play-btn:active { transform: scale(0.99); }
+
+      .team-head {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        margin: 0 0 12px;
+      }
+      .team-head h2 {
+        font-size: clamp(24px, 4.6vw, 32px);
+        font-weight: 900;
+        margin: 0;
+      }
+      .team-head h2.team-a { color: var(--team-a); }
+      .team-head h2.team-b { color: var(--team-b); }
+      .team-head span {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--ink-soft);
+      }
+
+      /* Cards */
+      .cards { display: flex; flex-direction: column; gap: 12px; }
+      .card {
+        display: flex;
+        align-items: stretch;
+        gap: 6px;
+        background: var(--surface);
+        border: 2px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        touch-action: none;
+      }
+      .card.dragging {
+        opacity: 0.92;
+        box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+        z-index: 5;
+      }
+      .num {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 52px;
+        font-size: 26px;
+        font-weight: 900;
+        color: #fff;
+      }
+      .team-a .num { background: var(--team-a); }
+      .team-b .num { background: var(--team-b); }
+      .card-text {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        padding: 16px 8px 16px 10px;
+        font-size: clamp(20px, 3.6vw, 27px);
+        font-weight: 800;
+        line-height: 1.45;
+        word-break: break-word;
+      }
+      .card-actions {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px 10px 8px 2px;
+      }
+      .card-actions button {
+        appearance: none;
+        border: 2px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        border-radius: 12px;
+        font: inherit;
+        font-size: 20px;
+        font-weight: 900;
+        width: 52px;
+        height: 44px;
+        min-height: 44px;
+        cursor: pointer;
+        line-height: 1;
+      }
+      .card-actions button:disabled { opacity: 0.3; cursor: default; }
+      .grip {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        font-size: 22px;
+        color: var(--ink-soft);
+        cursor: grab;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+      }
+      .grip:active { cursor: grabbing; }
+
+      /* Play mode */
+      .play-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: none;
+        flex-direction: column;
+        color: #fff;
+        padding: max(20px, env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+      }
+      .play-overlay.open { display: flex; }
+      .play-overlay.team-a { background: var(--team-a); }
+      .play-overlay.team-b { background: var(--team-b); }
+      .play-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .play-team {
+        font-size: clamp(20px, 4vw, 28px);
+        font-weight: 900;
+      }
+      .play-count {
+        font-size: clamp(20px, 4vw, 28px);
+        font-weight: 900;
+        font-variant-numeric: tabular-nums;
+      }
+      .play-close {
+        appearance: none;
+        border: 3px solid rgba(255, 255, 255, 0.85);
+        background: transparent;
+        color: #fff;
+        border-radius: 999px;
+        font: inherit;
+        font-size: 20px;
+        font-weight: 900;
+        width: 56px;
+        height: 56px;
+        min-height: 56px;
+        cursor: pointer;
+        line-height: 1;
+      }
+      .play-body {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 24px 8px;
+        cursor: pointer;
+      }
+      .play-word {
+        font-size: clamp(40px, 9.5vw, 96px);
+        font-weight: 900;
+        line-height: 1.35;
+        word-break: break-word;
+      }
+      .play-nav {
+        display: flex;
+        gap: 12px;
+      }
+      .play-nav button {
+        flex: 1 1 0;
+        appearance: none;
+        border: 3px solid rgba(255, 255, 255, 0.85);
+        background: rgba(255, 255, 255, 0.14);
+        color: #fff;
+        border-radius: var(--radius);
+        font: inherit;
+        font-size: clamp(20px, 4vw, 26px);
+        font-weight: 900;
+        padding: 18px 10px;
+        min-height: 68px;
+        cursor: pointer;
+      }
+      .play-nav button.primary {
+        background: #fff;
+      }
+      .play-overlay.team-a .play-nav button.primary { color: var(--team-a); }
+      .play-overlay.team-b .play-nav button.primary { color: var(--team-b); }
+      .play-nav button:disabled { opacity: 0.35; cursor: default; }
+      .play-hint {
+        text-align: center;
+        font-size: 15px;
+        font-weight: 700;
+        opacity: 0.85;
+        margin: 12px 0 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>ジェスチャーゲーム お題シート</h1>
+      <p class="lead">カードはドラッグ（または ↑ ↓ ボタン）で並び替えできます。当日は相手チームの順番を変えて出題してね。</p>
+
+      <div class="switcher" role="tablist" aria-label="チーム切り替え">
+        <button type="button" id="tab-a" class="active-a" aria-selected="true">チームA</button>
+        <button type="button" id="tab-b" aria-selected="false">チームB</button>
+      </div>
+
+      <button type="button" class="play-btn team-a" id="play-open">▶ 大きく表示して遊ぶ</button>
+
+      <section id="panel-a">
+        <div class="team-head">
+          <h2 class="team-a">チームA のお題</h2>
+          <span>全10個</span>
+        </div>
+        <div class="cards team-a" id="cards-a"></div>
+      </section>
+
+      <section id="panel-b" hidden>
+        <div class="team-head">
+          <h2 class="team-b">チームB のお題</h2>
+          <span>全10個</span>
+        </div>
+        <div class="cards team-b" id="cards-b"></div>
+      </section>
+    </div>
+
+    <!-- Play mode -->
+    <div class="play-overlay team-a" id="play-overlay" role="dialog" aria-modal="true" aria-label="大きく表示モード">
+      <div class="play-top">
+        <div class="play-team" id="play-team">チームA</div>
+        <div class="play-count" id="play-count">1 / 10</div>
+        <button type="button" class="play-close" id="play-close" aria-label="閉じる">✕</button>
+      </div>
+      <div class="play-body" id="play-body">
+        <div class="play-word" id="play-word"></div>
+      </div>
+      <div class="play-nav">
+        <button type="button" id="play-prev">← 前へ</button>
+        <button type="button" id="play-next" class="primary">次へ →</button>
+      </div>
+      <p class="play-hint">お題をタップしても次へ進めます</p>
+    </div>
+
+    <script>
+      var TEAMS = {
+        a: {
+          label: "チームA",
+          items: [
+            "道は自分で作るものだ",
+            "BOSSではなく、リーダーであれ",
+            "打席に立て。打席にも立ってないのに、自分の可能性を決めつけるな",
+            "ビビっても、進め！！",
+            "発信者の最大の敵は、自分に飽きることだ",
+            "隠れた原石を、世の中に届ける",
+            "「自分らしく」は言い換えれば現状維持。成長を放棄してる",
+            "正解探しの力よりも、選んだ道を正解にする力",
+            "等身大の自分を発信しろ（作られた自分を発信するな）",
+            "未来の自分を、今の自分が育てるんだぜ"
+          ]
+        },
+        b: {
+          label: "チームB",
+          items: [
+            "コンフォートゾーンを超えろ",
+            "ピンチは絶対にチャンスに変える",
+            "100人に嫌われようが、この1人に届けるぞ",
+            "中身のない台本は、タコのないたこ焼きとおんなじじゃ",
+            "お前が楽しむ覚悟を決めたら、新しい明日がお前を待ってるぞ",
+            "大事なのは小さな一歩を踏み出す勇気だ",
+            "人生は冒険だ！",
+            "物語のないアカウントはただの辞書だ",
+            "俺は楽しい仕事を選んでるんじゃなくて、自分で選んだ仕事を楽しくしているだけだ",
+            "人生は全てネタ。エンターテイメントなのだ！！"
+          ]
+        }
+      };
+
+      var currentTeam = "a";
+
+      function renderCards(teamKey) {
+        var container = document.getElementById("cards-" + teamKey);
+        container.innerHTML = "";
+        TEAMS[teamKey].items.forEach(function (text, i) {
+          var card = document.createElement("div");
+          card.className = "card";
+          card.setAttribute("data-index", i);
+
+          var num = document.createElement("div");
+          num.className = "num";
+          num.textContent = i + 1;
+
+          var body = document.createElement("div");
+          body.className = "card-text";
+          body.textContent = text;
+
+          var actions = document.createElement("div");
+          actions.className = "card-actions";
+
+          var up = document.createElement("button");
+          up.type = "button";
+          up.textContent = "↑";
+          up.setAttribute("aria-label", "上へ移動");
+          up.disabled = i === 0;
+          up.addEventListener("click", function () { moveItem(teamKey, i, i - 1); });
+
+          var down = document.createElement("button");
+          down.type = "button";
+          down.textContent = "↓";
+          down.setAttribute("aria-label", "下へ移動");
+          down.disabled = i === TEAMS[teamKey].items.length - 1;
+          down.addEventListener("click", function () { moveItem(teamKey, i, i + 1); });
+
+          actions.appendChild(up);
+          actions.appendChild(down);
+
+          var grip = document.createElement("div");
+          grip.className = "grip";
+          grip.textContent = "⠿";
+          grip.setAttribute("aria-hidden", "true");
+
+          card.appendChild(num);
+          card.appendChild(body);
+          card.appendChild(actions);
+          card.appendChild(grip);
+          container.appendChild(card);
+        });
+        attachDrag(container, teamKey);
+      }
+
+      function moveItem(teamKey, from, to) {
+        var items = TEAMS[teamKey].items;
+        if (to < 0 || to >= items.length) return;
+        var moved = items.splice(from, 1)[0];
+        items.splice(to, 0, moved);
+        renderCards(teamKey);
+      }
+
+      /* Pointer-based drag (mouse + touch) */
+      function attachDrag(container, teamKey) {
+        var cards = container.querySelectorAll(".card");
+        cards.forEach(function (card) {
+          var grip = card.querySelector(".grip");
+          grip.addEventListener("pointerdown", function (e) {
+            e.preventDefault();
+            startDrag(e, card, container, teamKey);
+          });
+          /* Also allow dragging from the card body on mouse for convenience */
+          card.addEventListener("pointerdown", function (e) {
+            if (e.pointerType !== "mouse") return;
+            if (e.target.closest("button")) return;
+            startDrag(e, card, container, teamKey);
+          });
+        });
+      }
+
+      function startDrag(e, card, container, teamKey) {
+        var startY = e.clientY;
+        var rect = card.getBoundingClientRect();
+        var offsetY = startY - rect.top;
+        var height = rect.height;
+        var started = false;
+
+        card.style.width = rect.width + "px";
+
+        function onMove(ev) {
+          var dy = ev.clientY - startY;
+          if (!started && Math.abs(dy) < 6) return;
+          if (!started) {
+            started = true;
+            card.classList.add("dragging");
+            card.style.position = "relative";
+          }
+          card.style.top = dy + "px";
+          /* Find sibling to swap with */
+          var siblings = Array.prototype.slice.call(container.querySelectorAll(".card:not(.dragging)"));
+          var target = null;
+          for (var i = 0; i < siblings.length; i++) {
+            var r = siblings[i].getBoundingClientRect();
+            var mid = r.top + r.height / 2;
+            if (ev.clientY < mid) { target = siblings[i]; break; }
+          }
+          if (target) {
+            if (target !== card.nextElementSibling) container.insertBefore(card, target);
+          } else {
+            if (card !== container.lastElementChild) container.appendChild(card);
+          }
+        }
+
+        function onUp() {
+          document.removeEventListener("pointermove", onMove);
+          document.removeEventListener("pointerup", onUp);
+          document.removeEventListener("pointercancel", onUp);
+          card.classList.remove("dragging");
+          card.style.position = "";
+          card.style.top = "";
+          card.style.width = "";
+          if (started) {
+            /* Commit new order from DOM */
+            var order = [];
+            container.querySelectorAll(".card .card-text").forEach(function (el) {
+              order.push(el.textContent);
+            });
+            TEAMS[teamKey].items = order;
+            renderCards(teamKey);
+          }
+        }
+
+        document.addEventListener("pointermove", onMove);
+        document.addEventListener("pointerup", onUp);
+        document.addEventListener("pointercancel", onUp);
+      }
+
+      /* Team switching */
+      var tabA = document.getElementById("tab-a");
+      var tabB = document.getElementById("tab-b");
+      var panelA = document.getElementById("panel-a");
+      var panelB = document.getElementById("panel-b");
+      var playOpenBtn = document.getElementById("play-open");
+
+      function selectTeam(key) {
+        currentTeam = key;
+        tabA.className = key === "a" ? "active-a" : "";
+        tabB.className = key === "b" ? "active-b" : "";
+        tabA.setAttribute("aria-selected", key === "a" ? "true" : "false");
+        tabB.setAttribute("aria-selected", key === "b" ? "true" : "false");
+        panelA.hidden = key !== "a";
+        panelB.hidden = key !== "b";
+        playOpenBtn.className = "play-btn team-" + key;
+        playOpenBtn.textContent = "▶ 大きく表示して遊ぶ（" + TEAMS[key].label + "）";
+      }
+      tabA.addEventListener("click", function () { selectTeam("a"); });
+      tabB.addEventListener("click", function () { selectTeam("b"); });
+
+      /* Play mode */
+      var overlay = document.getElementById("play-overlay");
+      var playTeamEl = document.getElementById("play-team");
+      var playCountEl = document.getElementById("play-count");
+      var playWordEl = document.getElementById("play-word");
+      var playPrevBtn = document.getElementById("play-prev");
+      var playNextBtn = document.getElementById("play-next");
+      var playIndex = 0;
+      var playFinished = false;
+
+      function updatePlay() {
+        var items = TEAMS[currentTeam].items;
+        playTeamEl.textContent = TEAMS[currentTeam].label + " のお題";
+        if (playFinished) {
+          playCountEl.textContent = items.length + " / " + items.length;
+          playWordEl.textContent = "おわり！";
+          playNextBtn.textContent = "最初から";
+        } else {
+          playCountEl.textContent = (playIndex + 1) + " / " + items.length;
+          playWordEl.textContent = items[playIndex];
+          playNextBtn.textContent = playIndex === items.length - 1 ? "おわる →" : "次へ →";
+        }
+        playPrevBtn.disabled = playIndex === 0 && !playFinished;
+      }
+
+      function openPlay() {
+        playIndex = 0;
+        playFinished = false;
+        overlay.className = "play-overlay open team-" + currentTeam;
+        updatePlay();
+        document.body.style.overflow = "hidden";
+      }
+      function closePlay() {
+        overlay.className = "play-overlay team-" + currentTeam;
+        document.body.style.overflow = "";
+      }
+      function playNext() {
+        var items = TEAMS[currentTeam].items;
+        if (playFinished) {
+          playIndex = 0;
+          playFinished = false;
+        } else if (playIndex < items.length - 1) {
+          playIndex++;
+        } else {
+          playFinished = true;
+        }
+        updatePlay();
+      }
+      function playPrev() {
+        if (playFinished) {
+          playFinished = false;
+          playIndex = TEAMS[currentTeam].items.length - 1;
+        } else if (playIndex > 0) {
+          playIndex--;
+        }
+        updatePlay();
+      }
+
+      playOpenBtn.addEventListener("click", openPlay);
+      document.getElementById("play-close").addEventListener("click", closePlay);
+      playNextBtn.addEventListener("click", playNext);
+      playPrevBtn.addEventListener("click", playPrev);
+      document.getElementById("play-body").addEventListener("click", playNext);
+      document.addEventListener("keydown", function (e) {
+        if (!overlay.classList.contains("open")) return;
+        if (e.key === "Escape") closePlay();
+        if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); playNext(); }
+        if (e.key === "ArrowLeft") playPrev();
+      });
+
+      renderCards("a");
+      renderCards("b");
+      selectTeam("a");
+    </script>
+  </body>
+</html>
